@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>焼きなまし | 悪化量分布・温度計算</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fa;--panel:#fff;--ink:#192536;--muted:#526378;--border:#d8e1ea;--accent:#185c9f;--bar:#8cb9e8;--line:#b34c13;--grid:#dbe3eb;--error:#a52b36;--soft:#edf4fb;--button:#185c9f;--button-text:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:28px 20px 44px}header{margin-bottom:22px}h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.035em;margin:3px 0 5px}h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0 0 12px}p{margin:6px 0}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--accent)}.muted,small{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;margin:0 0 16px}.inputrow{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:135px}label{font-weight:600;font-size:13px}input,textarea,select,button{font:inherit;color:inherit}input,textarea,select{border:1px solid var(--border);border-radius:7px;background:var(--panel);padding:9px 10px;width:100%}textarea{resize:vertical;min-height:105px;font-family:ui-monospace,monospace;display:block}button{border:1px solid var(--border);border-radius:7px;background:var(--panel);padding:9px 14px;cursor:pointer;font-weight:600;white-space:nowrap}button.primary{background:var(--button);border-color:var(--button);color:var(--button-text)}button:hover{filter:brightness(.94)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.error{color:var(--error);font-weight:600;white-space:pre-wrap}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}.stat{border:1px solid var(--border);border-radius:8px;padding:11px;min-width:0}.stat span{display:block;font-size:12px;color:var(--muted)}.stat strong{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.headrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}.headrow h2{margin:0}.toggles{display:flex;gap:14px;flex-wrap:wrap}.toggles label{display:flex;align-items:center;gap:5px;font-weight:400}.toggles input{width:auto}.chartscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--border);border-radius:8px;min-height:80px}.chartscroll svg{display:block;min-width:100%}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}.swatch{display:inline-block;width:16px;height:10px;background:var(--bar);margin-right:5px}.swatch.line{height:3px;background:var(--line);vertical-align:middle}.calcs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.calc{border:1px solid var(--border);border-radius:9px;padding:16px;min-width:0}.calc .field{margin:10px 0}.result{background:var(--soft);padding:12px;border-radius:7px;margin:12px 0 6px}.result output{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.result small{display:block}.formula{font-family:ui-monospace,monospace;font-size:13px;color:var(--muted)}.refrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0}.refrow .field{max-width:280px}.tablewrap{overflow:auto;max-height:340px;margin-top:10px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:var(--panel)}details{margin-top:12px}summary{cursor:pointer;font-weight:600}footer{font-size:12px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:700px){main{padding:18px 10px}.panel{padding:14px}.calcs{grid-template-columns:1fr}.inputrow button{flex:1}.stat strong{font-size:17px}}@media(prefers-color-scheme:dark){:root{--bg:#101720;--panel:#182331;--ink:#e1eaf4;--muted:#a5b6c9;--border:#34465a;--accent:#92c6fa;--bar:#497fb6;--line:#ffae73;--grid:#34465a;--error:#ff9da8;--soft:#20364c;--button:#3677b5}}
+
+.stat{position:relative}.stat-help{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;padding:0;border:0;background:transparent;text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:normal;line-height:1.35}.stat-help:hover{filter:none;color:var(--accent)}.stat-help .help-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 17px;height:17px;border:1px solid var(--muted);border-radius:50%;font-size:11px;font-weight:700;color:inherit}.stat-tip{display:none;position:absolute;top:calc(100% + 3px);left:0;right:0;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--accent);box-shadow:0 4px 12px #0002;border-radius:7px;padding:9px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.stat-help[aria-expanded="true"]~.stat-tip,.stat-help:focus-visible~.stat-tip{display:block}@media(hover:hover){.stat:hover .stat-tip{display:block}}.stat:focus-within,.stat:hover{z-index:2}.stat-help[aria-expanded="true"]~.stat-tip{z-index:6}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">SIMULATED ANNEALING / OFFLINE TOOL</div><h1>悪化量分布・温度計算</h1><p class="muted">近傍操作の正の悪化量を集計し、焼きなましの温度設定を数値で検討するためのツール。</p></header>
+<section class="panel"><h2>1. 悪化量データ</h2><label for="data">スペース・改行・タブ区切りの正の数値</label><textarea id="data" spellcheck="false" placeholder="例: 1 2 5 10 10 15 20 50"></textarea><div class="inputrow"><div class="field"><label for="width">階級幅（ビン幅）</label><input id="width" type="number" min="0" step="any" value="10"></div><div class="field"><label for="mode">階級の区切り方</label><select id="mode"><option value="auto">自動（整数 / 実数）</option><option value="integer">整数：1～10, 11～20 …</option><option value="real">実数：(0, 10], (10, 20] …</option></select></div><button id="analyze" class="primary">集計・描画</button><button id="example">サンプル</button><button id="clear">クリア</button></div><p class="muted"><small>正の悪化量のみ入力してください。改善・同点のデータ（負数・0）は対象外です。小数・指数表記に対応。階級は最小値を含む階級から最大値を含む階級まで表示します。</small></p><p id="dataError" class="error" role="alert" hidden></p><p id="dirty" class="muted" hidden>入力を変更しました。「集計・描画」で反映してください。</p></section>
+<section class="panel"><div class="headrow"><h2>2. 基本統計</h2><small id="dataCount">未集計</small></div><div id="stats" class="stats"></div><small>各指標の「?」にカーソルを合わせるか、クリック・タップすると意味を確認できます。<br>中央値・パーセンタイルは元データの線形補間（位置 = (n−1)×p）。標準偏差は母標準偏差。集計した悪化量のみに対する統計です。</small></section>
+<section class="panel"><div class="headrow"><h2>3. 悪化量の分布</h2><div class="toggles"><label><input id="bars" type="checkbox" checked>棒グラフ</label><label><input id="line" type="checkbox" checked>折れ線</label></div></div><div class="legend"><span><i class="swatch"></i>階級ごとの出現回数</span><span><i class="swatch line"></i>各階級の回数を結ぶ線</span></div><p id="chartInfo" class="muted"></p><p id="chartError" class="error" role="alert" hidden></p><div class="chartscroll" id="chart" aria-label="悪化量分布グラフ"></div><details id="binDetails"><summary>階級ごとの集計表</summary><div class="tablewrap"><table><thead><tr><th>悪化量の範囲</th><th>出現回数</th><th>割合</th><th>累積割合</th></tr></thead><tbody id="binTable"></tbody></table></div></details></section>
+<section class="panel"><h2>4. 温度・採用確率の計算</h2><div class="refrow"><div class="field"><label for="statChoice">集計値を計算欄に使用</label><select id="statChoice"><option value="mean">平均値</option><option value="median">中央値</option><option value="min">最小値</option><option value="p10">P10（10パーセンタイル）</option><option value="p25">P25（25パーセンタイル）</option><option value="p75">P75（75パーセンタイル）</option><option value="p90">P90（90パーセンタイル）</option><option value="p95">P95（95パーセンタイル）</option><option value="max">最大値</option></select><small id="statChoiceHelp"></small></div><button id="useStat" disabled>両方の悪化量欄に反映</button></div><div class="calcs"><div class="calc"><h3>悪化量・採用確率 → 温度</h3><div class="formula">T = −Δ / ln(P / 100)</div><div class="field"><label for="deltaA">悪化量 Δ</label><input id="deltaA" type="number" step="any" value="10"></div><div class="field"><label for="probA">希望する採用確率 P（%）</label><input id="probA" type="number" step="any" value="80"></div><div class="result"><small>必要な温度 T</small><output id="tempOut">—</output><small id="avgA"></small></div><p id="errA" class="error" hidden></p><button id="transfer" disabled>右側の温度欄に反映</button></div><div class="calc"><h3>悪化量・温度 → 採用確率</h3><div class="formula">P = exp(−Δ / T) × 100</div><div class="field"><label for="deltaB">悪化量 Δ</label><input id="deltaB" type="number" step="any" value="10"></div><div class="field"><label for="tempB">温度 T</label><input id="tempB" type="number" step="any" value="10"></div><div class="result"><small>採用確率 P</small><output id="probOut">—</output><small id="avgB"></small></div><p id="errB" class="error" hidden></p></div></div><p class="muted"><small>「平均採用確率」は集計した正の悪化量それぞれに対する採用確率の算術平均です。改善・同点を含む探索全体の採用率とは異なります。温度は正、逆算する確率は 0% より大きく 100% 未満で指定してください。</small></p></section>
+<footer>単一HTML / 外部依存なし / データの送信・永続保存なし / 非AIの数値計算のみ</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MAX_BINS=1000, MAX_VALUES=1000000;
+const statLabels=[
+['count','件数','集計した正の悪化量の個数です。改善・同点の操作は含みません。'],
+['min','最小値','最も小さい悪化量。小さな悪化も抑える終了温度の参考になります。'],
+['max','最大値','最も大きい悪化量。極端に大きな変更の規模を確認できます。'],
+['mean','平均値','全悪化量の合計を件数で割った値。大きな外れ値の影響を受けます。'],
+['median','中央値（P50）','50パーセンタイル。小さい順に並べた中央の値で、典型的な悪化量や開始温度の参考になります。'],
+['sd','標準偏差','平均値からのばらつきの大きさ。大きいほど悪化量が散らばっています。母標準偏差です。'],
+['p10','P10','10パーセンタイル。小さい側のおよそ10%の境界値。小さな悪化量や終了温度の参考になります。'],
+['p25','P25','25パーセンタイル（第1四分位数）。小さい側のおよそ25%の境界値です。'],
+['p75','P75','75パーセンタイル（第3四分位数）。小さい側のおよそ75%の境界値。比較的大きな悪化量や開始温度の参考になります。'],
+['p90','P90','90パーセンタイル。小さい側のおよそ90%の境界値。大きい側のおよそ10%を把握する目安です。'],
+['p95','P95','95パーセンタイル。小さい側のおよそ95%の境界値。特に大きい側のおよそ5%を把握する目安です。'],
+['iqr','四分位範囲 (IQR)','P75 − P25。中央50%の悪化量が広がる幅で、外れ値に比較的強いばらつきの指標です。']
+];
+let values=[], stats=null, bins=[], calculatedTemp=null, dataDirty=true;
+let avgCacheA=null,avgCacheB=null,avgTimer=null;
+const numberFormat=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:12});
+const fmt=x=>!Number.isFinite(x)?'範囲外':x===0?'0':Math.abs(x)>=1e9||Math.abs(x)<1e-5?x.toExponential(6):numberFormat.format(Number(x.toPrecision(9)));
+const pct=x=>x===0?'0%':fmt(x*100)+'%';
+function message(id,s){$(id).textContent=s;$(id).hidden=!s;}
+function parseData(text){
+  // Scan one token at a time; do not retain an additional array of all input strings.
+  const pattern=/\S+/gu, numeric=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+  const result=[];let m;
+  while((m=pattern.exec(text))!==null){
+    if(result.length>=MAX_VALUES)throw Error('最大 '+MAX_VALUES.toLocaleString()+' 件まで入力できます。');
+    const v=m[0],x=Number(v),i=result.length+1;
+    if(!numeric.test(v)||!Number.isFinite(x)||x<=0)throw Error(`${i} 番目の値「${v.slice(0,80)}」は正の有限な数値ではありません。`);
+    if(Number.isInteger(x)&&!Number.isSafeInteger(x))throw Error(`${i} 番目の値は安全な整数範囲を超えています。`);
+    result.push(x);
+  }
+  if(!result.length)throw Error('悪化量を入力してください。');
+  return result;
+}
+function quantile(a,p){const pos=(a.length-1)*p,i=Math.floor(pos),f=pos-i;return i+1<a.length?a[i]+(a[i+1]-a[i])*f:a[i];}
+function summarize(a){const n=a.length,min=a[0],max=a[n-1];let meanScaled=0;for(const x of a)meanScaled+=(x/max)/n;let variance=0;for(const x of a)variance+=((x/max-meanScaled)**2)/n;const p25=quantile(a,.25),p75=quantile(a,.75);return {count:n,min,max,allInteger:a.every(Number.isSafeInteger),mean:meanScaled*max,median:quantile(a,.5),sd:Math.sqrt(variance)*max,p10:quantile(a,.1),p25,p75,p90:quantile(a,.9),p95:quantile(a,.95),iqr:p75-p25};}
+function binData(a,w,mode,allInteger=a.every(Number.isSafeInteger)){if(!Number.isFinite(w)||w<=0)throw Error('階級幅は正の有限な数値で指定してください。');const intMode=mode==='integer'||(mode==='auto'&&Number.isSafeInteger(w)&&allInteger);if(intMode&&(!Number.isSafeInteger(w)||!allInteger))throw Error('整数モードではデータと階級幅を正の安全な整数にしてください。');
+// Integer bins: [1,w], [w+1,2w] ... Real bins: (0,w], (w,2w] ...
+// For real bins, snap only rounding noise near a positive exact quotient boundary.
+function index(x){if(intMode)return Math.floor((x-1)/w);const q=x/w,r=Math.round(q);const snapped=r>=1&&Math.abs(q-r)<=Math.min(1e-7,4*Number.EPSILON*Math.max(1,Math.abs(q)))?r:q;return Math.max(0,Math.ceil(snapped)-1);}
+const first=index(a[0]),last=index(a[a.length-1]);if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||last>=Number.MAX_SAFE_INTEGER)throw Error('悪化量に対して階級幅が小さすぎます。');const count=last-first+1;if(count>MAX_BINS)throw Error(`階級数が ${count.toLocaleString()} 個になります。階級幅を広げて ${MAX_BINS} 個以下にしてください。基本統計は利用できます。`);
+const result=Array.from({length:count},(_,j)=>{const k=first+j,lo=k*w,hi=(k+1)*w;if(!Number.isFinite(hi)||!(hi>lo)||(intMode&&!Number.isSafeInteger(hi)))throw Error('階級境界が安全な数値範囲を超えています。階級幅を変更してください。');return {lo,hi,count:0,label:intMode?`${lo+1}–${hi}`:`(${Number(lo.toPrecision(15))}, ${Number(hi.toPrecision(15))}]`};});for(const x of a)result[index(x)-first].count++;return result;}
+function closeStatTips(except=null){for(const b of document.querySelectorAll('.stat-help[aria-expanded="true"]'))if(b!==except)b.setAttribute('aria-expanded','false');}
+function showStats(){const root=$('stats');root.replaceChildren();for(const [k,label,description] of statLabels){
+  const d=document.createElement('div');d.className='stat';
+  const l=document.createElement('button'),v=document.createElement('strong'),tip=document.createElement('div'),icon=document.createElement('span');
+  l.type='button';l.className='stat-help';l.setAttribute('aria-expanded','false');l.setAttribute('aria-describedby','tip-'+k);l.setAttribute('aria-controls','tip-'+k);l.textContent=label;
+  icon.className='help-icon';icon.textContent='?';icon.setAttribute('aria-hidden','true');l.append(icon);
+  tip.className='stat-tip';tip.id='tip-'+k;tip.setAttribute('role','tooltip');tip.textContent=description;
+  l.addEventListener('click',()=>{const open=l.getAttribute('aria-expanded')==='true';closeStatTips(l);l.setAttribute('aria-expanded',String(!open));});
+  v.id='stat-'+k;v.textContent=stats?fmt(stats[k]):'—';d.append(l,v,tip);root.append(d);
+}$('dataCount').textContent=stats?`${fmt(stats.count)} 件の悪化量`:'未集計';$('useStat').disabled=!stats;}
+function showChoiceHelp(){$('statChoiceHelp').textContent=statLabels.find(([k])=>k===$('statChoice').value)?.[2]||'';}
+function resetAvgCache(){clearTimeout(avgTimer);avgTimer=null;avgCacheA=null;avgCacheB=null;}
+function analyze(){message('dataError','');message('chartError','');$('dirty').hidden=true;bins=[];
+  // Only parse/sort again when the actual data changed, not when just the bin width/mode changed.
+  if(dataDirty||!stats){values=[];stats=null;resetAvgCache();try{values=parseData($('data').value).sort((a,b)=>a-b);stats=summarize(values);dataDirty=false;}catch(e){message('dataError',e.message);}}
+  if(stats){try{bins=binData(values,$('width').valueAsNumber,$('mode').value,stats.allInteger);}catch(e){message('chartError',e.message);}}
+  showStats();drawChart();updateCalcs();
+}
+const svgNS='http://www.w3.org/2000/svg';
+function svgEl(name,attrs={},text){const el=document.createElementNS(svgNS,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text!==undefined)el.textContent=text;return el;}
+function drawChart(){const root=$('chart'),table=$('binTable');root.replaceChildren();table.replaceChildren();$('chartInfo').textContent=bins.length?`${bins.length} 階級 / ${fmt(values.length)} 件（空の階級も表示）`:'';$('binDetails').hidden=!bins.length;if(!bins.length){const p=document.createElement('p');p.className='muted';p.style.padding='12px';p.textContent='有効なデータと階級幅を入力すると表示されます。';root.append(p);return;}
+const W=Math.max(720, bins.length*44+95),H=390,L=64,R=24,T=25,B=112,PW=W-L-R,PH=H-T-B,base=T+PH,bw=PW/bins.length;
+const max=Math.max(...bins.map(b=>b.count));const rough=max/5,power=10**Math.floor(Math.log10(Math.max(1,rough))),step=Math.max(1,[1,2,5,10].find(n=>n*power>=rough)*power),ymax=Math.ceil(max/step)*step;const y=n=>base-n/ymax*PH;const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'階級別出現回数。横軸は悪化量、縦軸は出現回数。'});svg.append(svgEl('text',{x:L,y:15,fill:'var(--muted)','font-size':12},'出現回数（件）'));
+for(let n=0;n<=ymax;n+=step){svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(n),y2:y(n),stroke:'var(--grid)'}),svgEl('text',{x:L-9,y:y(n)+4,'text-anchor':'end',fill:'var(--muted)','font-size':11},fmt(n)));}
+svg.append(svgEl('path',{d:`M${L} ${T} V${base} H${W-R}`,stroke:'var(--muted)',fill:'none'}));
+const points=[];let cumulative=0;const showBars=$('bars').checked,showLine=$('line').checked;const labelEvery=Math.max(1,Math.ceil(110/bw));
+for(let i=0;i<bins.length;i++){const b=bins[i],x=L+(i+.5)*bw,yy=y(b.count),ratio=b.count/values.length;cumulative+=b.count;const tip=`${b.label}: ${b.count} 件 (${pct(ratio)})`;
+if(showBars){const bar=svgEl('rect',{x:x-bw*.44,y:yy,width:bw*.88,height:base-yy,fill:'var(--bar)',rx:Math.min(2,bw*.05)});bar.append(svgEl('title',{},tip));svg.append(bar);}points.push(`${x},${yy}`);
+if((i%labelEvery===0&&i<bins.length-labelEvery+1)||i===bins.length-1){svg.append(svgEl('text',{x,y:base+12,fill:'var(--muted)','font-size':11,'text-anchor':'end',transform:`rotate(-47 ${x} ${base+12})`},b.label));}const tr=document.createElement('tr');for(const s of [b.label,fmt(b.count),pct(ratio),pct(cumulative/values.length)]){const td=document.createElement('td');td.textContent=s;tr.append(td);}table.append(tr);}
+if(showLine){svg.append(svgEl('polyline',{points:points.join(' '),fill:'none',stroke:'var(--line)','stroke-width':2,'stroke-linejoin':'round'}));bins.forEach((b,i)=>{const dot=svgEl('circle',{cx:L+(i+.5)*bw,cy:y(b.count),r:3.5,fill:'var(--line)'});dot.append(svgEl('title',{},`${b.label}: ${b.count} 件`));svg.append(dot);});}
+svg.append(svgEl('text',{x:L+PW/2,y:H-9,fill:'var(--muted)','font-size':12,'text-anchor':'middle'},'悪化量（階級）'));root.append(svg);}
+function positive(id){const x=$(id).valueAsNumber;return Number.isFinite(x)&&x>0?x:null;}
+function avgAccept(t){let s=0;for(const x of values)s+=Math.exp(-x/t);return '集計データの平均採用確率：'+pct(s/values.length);}
+function updateAverages(tA,tB){
+  if(!stats)return;
+  if(tA!==null){if(avgCacheA?.t!==tA)avgCacheA={t:tA,text:avgCacheB?.t===tA?avgCacheB.text:avgAccept(tA)};$('avgA').textContent=avgCacheA.text;}
+  if(tB!==null){if(avgCacheB?.t!==tB)avgCacheB={t:tB,text:avgCacheA?.t===tB?avgCacheA.text:avgAccept(tB)};$('avgB').textContent=avgCacheB.text;}
+}
+function updateCalcs(defer=false){const d=positive('deltaA'),p=positive('probA'),d2=positive('deltaB'),t2=positive('tempB');let validT2=null;calculatedTemp=null;clearTimeout(avgTimer);avgTimer=null;message('errA','');message('errB','');$('tempOut').textContent='—';$('probOut').textContent='—';$('avgA').textContent='';$('avgB').textContent='';
+if(d===null||p===null||p>=100){message('errA','悪化量 > 0、0 < 採用確率 < 100 を指定してください。');}else{const t=-d/Math.log(p/100);if(!Number.isFinite(t)||t<=0)message('errA','計算結果が浮動小数点数の表現範囲外です。');else{calculatedTemp=t;$('tempOut').textContent=fmt(t);}}
+$('transfer').disabled=calculatedTemp===null;
+if(d2===null||t2===null){message('errB','悪化量・温度ともに正の有限な数値を指定してください。');}else{validT2=t2;$('probOut').textContent=pct(Math.exp(-d2/t2));}
+if(!stats)return;
+const tA=calculatedTemp,tB=validT2;
+// Scalar results remain immediate. Reuse unchanged temperature results; defer only expensive scans while typing.
+const cacheFor=t=>t===null?null:avgCacheA?.t===t?avgCacheA:avgCacheB?.t===t?avgCacheB:null;
+let pending=false;
+for(const [id,t] of [['avgA',tA],['avgB',tB]]){if(t===null)continue;const c=cacheFor(t);if(c)$(id).textContent=c.text;else{$(id).textContent='平均採用確率：計算待ち…';pending=true;}}
+if(defer&&pending)avgTimer=setTimeout(()=>{avgTimer=null;updateAverages(tA,tB);},150);else updateAverages(tA,tB);
+}
+$('analyze').addEventListener('click',analyze);$('example').addEventListener('click',()=>{dataDirty=true;$('data').value='1 2 2 3 4 5 5 6 7 8 8 9 10 10 10 11 12 14 15 16 19 20 21 25 30 35 50 75 100';$('width').value='10';$('mode').value='auto';analyze();});$('clear').addEventListener('click',()=>{dataDirty=true;resetAvgCache();$('data').value='';values=[];stats=null;bins=[];message('dataError','');message('chartError','');$('dirty').hidden=true;showStats();drawChart();updateCalcs();});
+for(const id of ['data','width','mode'])$(id).addEventListener('input',()=>{if(id==='data')dataDirty=true;$('dirty').hidden=false;});for(const id of ['bars','line'])$(id).addEventListener('change',drawChart);for(const id of ['deltaA','probA','deltaB','tempB'])$(id).addEventListener('input',()=>updateCalcs(true));
+$('useStat').addEventListener('click',()=>{if(!stats)return;const x=stats[$('statChoice').value];$('deltaA').value=String(x);$('deltaB').value=String(x);updateCalcs();});$('transfer').addEventListener('click',()=>{if(calculatedTemp===null)return;$('tempB').value=String(calculatedTemp);updateCalcs();});
+$('statChoice').addEventListener('change',showChoiceHelp);
+document.addEventListener('click',e=>{if(!e.target.closest('.stat'))closeStatTips();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStatTips();if(document.activeElement?.classList.contains('stat-help'))document.activeElement.blur();}});
+showChoiceHelp();showStats();drawChart();updateCalcs();
+</script></body></html>
