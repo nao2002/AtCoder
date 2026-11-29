@@ -16,3 +16,14 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+N,M = map(int,input().split())
+A = list(map(int,input().split()))
+
+cur = set(A)
+for i in range(M):
+    X,Y = map(int,input().split())
+    cur.remove(X)
+    cur.add(Y)
+
+ans = list(cur)
+print(*sorted(ans))

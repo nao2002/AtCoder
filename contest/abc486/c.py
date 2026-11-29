@@ -16,3 +16,21 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+N,K = map(int,input().split())
+S = list(input())
+
+cur = ["."]*N
+checking = 0
+
+ans = 0
+while (checking < len(S)):
+    if cur[checking] != S[checking]:
+        ans += 1
+        idx = checking
+        while idx < len(S):
+            if S[idx] != "o":
+                break
+            cur[idx] = S[idx]
+            idx += K
+    checking += 1
+print(ans)

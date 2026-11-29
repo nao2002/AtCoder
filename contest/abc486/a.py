@@ -16,3 +16,16 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+N = int(input())
+S = input()
+
+ans = []
+
+for i in range(N):
+    if S[i] == "A":
+        ans.append("Alpha")
+    elif S[i] == "B":
+        ans.append("Bravo")
+    else:
+        ans.append("Charlie")
+print(*ans)
