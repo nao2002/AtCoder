@@ -16,3 +16,11 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+S = list(input())
+
+S = set(S)
+
+ans = ""
+for s in S:
+    ans += s
+print(ans)

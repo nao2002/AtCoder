@@ -16,3 +16,13 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+S = list(input())
+T = list(input())
+U = input()
+
+for s in S:
+    for t in T:
+        if s+t == U:
+            print("Yes")
+            exit()
+print("No")

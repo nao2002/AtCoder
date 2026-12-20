@@ -16,3 +16,21 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+N = int(input())
+S = list(input())
+
+one_counts = S.count("1")
+
+one = 0
+for i in range(one_counts):
+    if S[i] == "1":
+        one += 1
+ans = N
+for i in range(1+N-one_counts):
+    if i != 0:
+        if S[i-1] == "1":
+            one -= 1
+        if S[i+(one_counts-1)] == "1":
+            one += 1
+    ans = min(ans,one_counts-one)
+print(ans)
