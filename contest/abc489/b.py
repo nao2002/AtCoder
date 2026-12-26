@@ -16,3 +16,13 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+N,M = map(int,input().split())
+matches = set()
+
+for i in range(M):
+    A,B = map(int,input().split())
+    if B > A:
+        A,B = B,A
+    matches.add((A,B))
+
+print(len(matches))
