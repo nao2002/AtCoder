@@ -16,3 +16,6 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+A, B, X, Y = map(int,input().split())
+
+print(A*X+B*Y)

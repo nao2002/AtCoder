@@ -16,3 +16,17 @@ sys.set_int_max_str_digits(0)
 
 def input(): return (sys.stdin.readline()).rstrip()
 
+mx = 0
+N = int(input())
+A = list(map(int,input().split()))
+B = list(map(int,input().split()))
+
+for i in range(100):
+    cur = 0
+    for j in range(N):
+        if A[(i+j)%N] == B[j]:
+            cur += 1
+    if cur > mx:
+        mx = cur
+
+print(mx)
